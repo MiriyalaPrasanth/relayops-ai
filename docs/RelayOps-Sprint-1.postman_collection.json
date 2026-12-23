@@ -1,0 +1,44 @@
+{
+  "info": {
+    "name": "RelayOps - Sprint 1 API exercise",
+    "description": "Run RelayOps locally before sending these requests. A valid event is not stored or accepted yet.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:7070" }
+  ],
+  "item": [
+    {
+      "name": "Health - expect 200 UP",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/actuator/health",
+        "description": "Checks whether the application reports UP. It does not verify durable event ingestion."
+      },
+      "response": []
+    },
+    {
+      "name": "Invalid event - expect 400",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"eventType\": \"deployment.failed\",\n  \"source\": \"github\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/v1/events",
+        "description": "The eventId is missing. Expect HTTP 400 and a validation error for eventId."
+      },
+      "response": []
+    },
+    {
+      "name": "Valid event - expect 503 not accepted",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"eventType\": \"deployment.failed\",\n  \"source\": \"github\",\n  \"eventId\": \"build-4821\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/v1/events",
+        "description": "Expect HTTP 503 with EVENT_INGESTION_NOT_AVAILABLE. The event is not stored."
+      },
+      "response": []
+    }
+  ]
+}

@@ -8,6 +8,12 @@ target/
 .idea/
 *.iml
 .vscode/
+.classpath
+.project
+.settings/
+
+# Personal agent instructions
+AGENTS.md
 
 # Operating system
 .DS_Store
@@ -19,4 +25,3 @@ Thumbs.db
 !*.env.example
 data/
 logs/
-

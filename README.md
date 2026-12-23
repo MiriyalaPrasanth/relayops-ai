@@ -1,59 +1,76 @@
 # RelayOps AI
 
-RelayOps AI is a production-oriented event and webhook processing platform. It accepts signed events from external providers, records them durably, processes them asynchronously, and will later enrich and route them with AI.
+RelayOps AI is a planned multi-tenant event-operations platform. Its current implementation provides an initial API and health endpoint; durable event ingestion and processing are not implemented yet.
 
-## Project status
+## Project overview
 
-**Sprint 0 — foundation and architecture in progress**. The application has not been implemented yet, so it is not deployable or runnable at this stage. This README will be updated in every sprint with exact local-run, test, container, and deployment commands.
+### Primary users
 
-## Why this project exists
+- **Platform integrators** register source systems and send signed events.
+- **Operations engineers** investigate event status, failures, retries, and recommended next actions.
+- **Tenant administrators** manage organization access, event sources, and notification destinations.
 
-The project is a hands-on path through backend architecture, distributed systems, cloud deployment, DevOps, security, observability, and AI/ML production concerns. We introduce infrastructure only after recreating the production problem that requires it.
+### Planned capabilities
 
-## Technology direction
+- Versioned REST APIs beginning at `/api/v1`.
+- Webhook-style ingestion with request validation, source authentication, signature verification, and idempotency.
+- Durable event records before a successful acknowledgement is returned.
+- Asynchronous processing, retry, dead-letter, and replay patterns.
+- Tenant-aware authorization and operational visibility.
+- A later controlled AI assistant that retrieves approved runbook material and never performs automatic production remediation.
 
-- Java and Spring Boot for the core application
-- Maven for builds and dependency management
-- PostgreSQL for durable application data
-- Redis for caching and short-lived coordination, introduced when justified
-- RabbitMQ for background event processing, then Kafka only if the later requirements justify it
-- Docker Compose for local dependencies
-- Kubernetes and Terraform for cloud deployment
-- AWS as the target cloud: EKS, RDS for PostgreSQL, ElastiCache for Redis, S3, ECR, IAM, CloudWatch, and an Application Load Balancer
-- A Python AI/ML service introduced in a later sprint where the ML ecosystem provides value
+### Design principles
 
-## Target production flow
+- An accepted event must be durable before RelayOps acknowledges it.
+- The inbound API path stays short; slower processing and notification delivery occur asynchronously.
+- Every record and query is tenant scoped.
+- The platform starts as a modular monolith and introduces distributed components only when a measured production need justifies them.
+- Secrets are excluded from version control and managed through environment-specific secret storage.
+
+## Technology
+
+| Area | Technology |
+| --- | --- |
+| Core application | Java and Spring Boot |
+| Build | Maven |
+| Durable data | PostgreSQL |
+| Cache and coordination | Redis |
+| Background messaging | RabbitMQ |
+| Containers | Docker and Docker Compose |
+| Orchestration | Kubernetes |
+| Cloud infrastructure | AWS and Terraform |
+| AI/ML workloads | Independent Python service when justified |
+
+## Deployment
+
+The application has been run locally and its tests have passed. Java 21 is the project target; the reported local startup used Java 23. Cloud and container deployment have not been verified.
+
+From the project directory, start the application:
+
+```cmd
+mvn spring-boot:run
+```
+
+The default port is `7070`. Check `http://localhost:7070/actuator/health`; a healthy response contains `{"status":"UP"}`. Stop the application with Ctrl+C in its terminal.
+
+Run the automated tests:
+
+```cmd
+mvn test
+```
+
+The current `POST /api/v1/events` validates the request but returns HTTP 503 for valid events: events are not stored or accepted. Malformed or invalid requests return HTTP 400. An importable [Postman collection](docs/RelayOps-Sprint-1.postman_collection.json) contains example requests.
+
+The target production topology is:
 
 ```text
 Webhook provider -> load balancer / gateway -> RelayOps API -> durable event store
                                                        -> queue -> worker -> notifications / AI
 ```
 
-## Prerequisites
-
-| Tool | Target version | Status on this machine |
-| --- | --- | --- |
-| Java JDK | 21 LTS | Java 17 is currently installed |
-| Maven | 3.9+ | Installed (3.9.9) |
-| Docker Desktop | Current, WSL 2 backend | Not currently available on PATH |
-| Python | 3.11+ | Installed (3.14.0) |
-| Git | Current | To be verified before the first commit |
-
-Java 17 can run many Spring Boot applications, but the project target will be Java 21 LTS. Docker Desktop is required before we add PostgreSQL, Redis, RabbitMQ, or container-based local deployment.
-
 ## Documentation
 
-- [Sprint 0 architecture blueprint](docs/SPRINT-0-ARCHITECTURE.md)
-- [Sprint 0 learning log](docs/learning-log/SPRINT-0.md)
+- [Architecture blueprint](docs/SPRINT-0-ARCHITECTURE.md)
 - [Architecture decision records](docs/adr/)
 
-## Delivery standard
-
-Every completed component must include:
-
-1. A documented production problem and the design decision that addresses it.
-2. Local setup and verification commands.
-3. Tests and expected results.
-4. Container and deployment instructions when applicable.
-5. Known limitations, operational metrics, and rollback notes.
-
+Sprint learning, assessment, and progress-tracking material is kept separately from this README.
